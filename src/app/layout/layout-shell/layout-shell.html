@@ -1,0 +1,41 @@
+<div class="shell-container" dir="ltr">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="menu-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+        ☰
+      </button>
+      <span class="brand">Employee ERP System</span>
+    </div>
+
+    <div class="topbar-right">
+      @if (user(); as currentUser) {
+        <span class="user-badge">
+          {{ currentUser.fullName }} — <strong>{{ currentUser.role }}</strong>
+        </span>
+        <button type="button" class="logout-btn" (click)="logout()">Logout</button>
+      }
+    </div>
+  </header>
+
+  <div class="shell-body">
+    @if (sidebarOpen()) {
+      <aside class="sidebar">
+        <nav class="nav-list">
+          @for (item of visibleNavItems(); track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              class="nav-link"
+            >
+              {{ item.label }}
+            </a>
+          }
+        </nav>
+      </aside>
+    }
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
