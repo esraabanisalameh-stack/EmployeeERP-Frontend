@@ -2,10 +2,6 @@ import { Routes } from '@angular/router';
 
 import { guestGuard, roleGuard } from './core/guards/role.guard';
 
-import { EmployeeDashboard } from './features/employee-portal/employee-dashboard/employee-dashboard';
-import { EmployeeProfile } from './features/employee-portal/employee-profile/employee-profile';
-import { LeaveRequest } from './features/employee-portal/leave-request/leave-request';
-import { MyLeaveRequests } from './features/employee-portal/leave-request/my-leave-requests';
 
 const placeholder = () =>
   import('./shared/placeholder-page/placeholder-page')
@@ -47,7 +43,9 @@ export const routes: Routes = [
           title: 'Dashboard',
           subtitle: 'Welcome back! Here is your overview.',
         },
-        component: EmployeeDashboard,
+        loadComponent: () =>
+          import('./features/employee-portal/employee-dashboard/employee-dashboard')
+            .then((m) => m.EmployeeDashboard),
       },
 
       {
@@ -57,7 +55,9 @@ export const routes: Routes = [
           title: 'My Profile',
           subtitle: 'Your personal information',
         },
-        component: EmployeeProfile,
+        loadComponent: () =>
+          import('./features/employee-portal/employee-profile/employee-profile')
+            .then((m) => m.EmployeeProfile),
       },
 
       {
@@ -67,7 +67,9 @@ export const routes: Routes = [
           title: 'Leave Requests',
           subtitle: 'Submit and track your leave requests',
         },
-        component: LeaveRequest,
+        loadComponent: () =>
+          import('./features/employee-portal/leave-request/leave-request')
+            .then((m) => m.LeaveRequest),
       },
 
       {
@@ -77,7 +79,9 @@ export const routes: Routes = [
           title: 'My Leave Requests',
           subtitle: 'Track your submitted leave requests',
         },
-        component: MyLeaveRequests,
+        loadComponent: () =>
+          import('./features/employee-portal/leave-request/my-leave-requests')
+            .then((m) => m.MyLeaveRequests),
       },
 
       {

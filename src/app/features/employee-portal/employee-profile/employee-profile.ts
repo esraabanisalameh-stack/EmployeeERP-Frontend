@@ -1,128 +1,148 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { EmployeeService } from '../../../core/services/employee.service';
+import { Component, Inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from '@relynn/ngx-toastr';
+import { EmployeePortalService } from '../../../apiservices/employee-portal';
+import { AuthService } from '../../../core/services/auth';
+import {
+  EmployeeProfileDto,
+  NO_EMPLOYEE_LINK_MESSAGE,
+} from '../../../models/employee-portal.models';
 
 @Component({
   selector: 'app-employee-profile',
-  imports: [FormsModule],
+  imports: [ReactiveFormsModule, DatePipe, NgxSpinnerModule],
   templateUrl: './employee-profile.html',
   styleUrl: './employee-profile.scss',
 })
 export class EmployeeProfile implements OnInit {
+  profileForm = new FormGroup({
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    phone: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^\+?[0-9\s-]{7,15}$/)],
+    }),
+    address: new FormControl('', { nonNullable: true }),
+  });
 
-  employeeId = 4;
-
+  profile = signal<EmployeeProfileDto | null>(null);
+  role = '';
   isEditing = signal(false);
   isLoading = signal(true);
   isSaving = signal(false);
-  loadError = signal('');   // hides the card
-  saveError = signal('');   // shown inside the form
+  loadError = signal('');
 
-  employee: any = {
-    employeeId: '', fullName: '', email: '', phone: '',
-    address: '', department: '', position: '', role: 'Employee', salary: 0
-  };
+  private employeeId: number | null = null;
 
-  originalEmployee: any = {};
-
-  constructor(private employeeService: EmployeeService) {}
+  constructor(
+    private portalService: EmployeePortalService,
+    private authService: AuthService,
+    private spinner: NgxSpinnerService,
+    private toastr: ToastrService,
+    @Inject(PLATFORM_ID) private platformId: object,
+  ) {
+    this.role = this.authService.currentUser()?.role ?? '';
+    this.profileForm.disable();
+  }
 
   ngOnInit(): void {
-    this.loadEmployeeProfile();
-  }
+    if (!isPlatformBrowser(this.platformId)) return;
 
-  loadEmployeeProfile(): void {
-    this.isLoading.set(true);
-    this.loadError.set('');
-
-    this.employeeService.getEmployeeProfile(this.employeeId).subscribe({
-      next: (data) => {
-        this.employee = {
-          employeeId: data.EMPLOYEE_NUMBER ?? data.EMPLOYEE_ID ?? '',
-          fullName: data.FULL_NAME ?? '',
-          email: data.EMAIL ?? '',
-          phone: data.PHONE ?? '',
-          address: data.ADDRESS ?? '',
-          department: data.DEPARTMENT_NAME ?? data.DEPARTMENT ?? '',
-          position: data.POSITION_NAME ?? data.POSITION ?? data.JOB_TITLE ?? '',
-          role: data.ROLE ?? 'Employee',
-          salary: data.SALARY ?? 0
-        };
-        this.originalEmployee = { ...this.employee };
-        this.isLoading.set(false);
-      },
-      error: (error) => {
-        console.error('Error loading employee profile:', error);
-        this.loadError.set('Failed to load employee profile.');
-        this.isLoading.set(false);
-      }
-    });
-  }
-
-  editProfile(): void {
-    this.originalEmployee = { ...this.employee };
-    this.saveError.set('');
-    this.isEditing.set(true);
-  }
-
-  private validate(): string {
-    const email = (this.employee.email || '').trim();
-    const phone = (this.employee.phone || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Please enter a valid email address.';
-    if (!/^\+?[0-9\s-]{7,15}$/.test(phone)) return 'Please enter a valid phone number.';
-    return '';
-  }
-
-  saveChanges(): void {
-    if (this.isSaving()) return;
-
-    const validationError = this.validate();
-    if (validationError) {
-      this.saveError.set(validationError);
+    this.employeeId = this.authService.currentUser()?.employeeId ?? null;
+    if (this.employeeId === null) {
+      this.loadError.set(NO_EMPLOYEE_LINK_MESSAGE);
+      this.isLoading.set(false);
       return;
     }
 
-    this.isSaving.set(true);
-    this.saveError.set('');
-
- const updatedEmployee = {
-  employeeId: this.employeeId,
-  fullName: this.employee.fullName,
-  email: this.employee.email,
-  phone: this.employee.phone,
-  address: this.employee.address
-};
-
-    this.employeeService.updateEmployeePersonalInfo(updatedEmployee).subscribe({
-      next: () => {
-        this.originalEmployee = { ...this.employee };
-        this.isEditing.set(false);
-        this.isSaving.set(false);
-        alert('Profile updated successfully!');
-      },
-      error: (error) => {
-        console.error('Error updating profile:', error);
-        this.isSaving.set(false);
-        this.saveError.set('Failed to update profile. Please try again.');
-      }
-    });
-  }
-
-  cancelEdit(): void {
-    this.employee = { ...this.originalEmployee };
-    this.isEditing.set(false);
-    this.saveError.set('');
+    this.spinner.show();
+    this.portalService
+      .getProfile(this.employeeId)
+      .pipe(finalize(() => this.spinner.hide()))
+      .subscribe({
+        next: (data) => {
+          this.profile.set(data);
+          this.resetForm();
+          this.isLoading.set(false);
+        },
+        error: (err) => {
+          console.log('Profile error:', err);
+          this.loadError.set('Failed to load employee profile.');
+          this.isLoading.set(false);
+        },
+      });
   }
 
   get initials(): string {
-    if (!this.employee.fullName) return '';
-    return this.employee.fullName
+    const name = this.profile()?.FULL_NAME ?? '';
+    return name
       .trim()
-      .split(' ')
-      .filter((n: string) => n.length > 0)
-      .map((n: string) => n[0])
+      .split(/\s+/)
+      .filter((n) => n.length > 0)
+      .map((n) => n[0])
       .slice(0, 2)
       .join('')
       .toUpperCase();
+  }
+
+  editProfile(): void {
+    this.isEditing.set(true);
+    this.profileForm.enable();
+  }
+
+  cancelEdit(): void {
+    this.resetForm();
+    this.isEditing.set(false);
+  }
+
+  saveChanges(): void {
+    if (this.employeeId === null || this.isSaving()) return;
+
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.profileForm.getRawValue();
+    this.isSaving.set(true);
+    this.spinner.show();
+
+    this.portalService
+      .updatePersonalInfo({
+        employeeId: this.employeeId,
+        fullName: this.profile()?.FULL_NAME ?? '',
+        email: value.email.trim(),
+        phone: value.phone.trim(),
+        address: value.address.trim(),
+      })
+      .pipe(
+        finalize(() => {
+          this.isSaving.set(false);
+          this.spinner.hide();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.profile.update((p) => ({ ...p, EMAIL: value.email, PHONE: value.phone, ADDRESS: value.address }));
+          this.cancelEdit();
+          this.toastr.success('Profile updated successfully', 'Success');
+        },
+        error: (err) => {
+          console.log('Update profile error:', err);
+          this.toastr.error('Failed to update profile. Please try again.', 'Error');
+        },
+      });
+  }
+
+  private resetForm(): void {
+    const p = this.profile();
+    this.profileForm.reset({
+      email: p?.EMAIL ?? '',
+      phone: p?.PHONE ?? '',
+      address: p?.ADDRESS ?? '',
+    });
+    this.profileForm.disable();
   }
 }

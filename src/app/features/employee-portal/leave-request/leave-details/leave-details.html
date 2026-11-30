@@ -1,0 +1,45 @@
+<section class="details-panel" aria-labelledby="leave-details-heading">
+  <div class="details-header">
+    <h3 id="leave-details-heading" tabindex="-1" #heading>Leave Request Details</h3>
+    <button type="button" class="close-button" (click)="onClose()">Close</button>
+  </div>
+
+  <dl class="details-grid">
+    <div>
+      <dt>Leave Type</dt>
+      <dd>{{ request.typeName }}</dd>
+    </div>
+    <div>
+      <dt>Status</dt>
+      <dd><span class="status" [class]="request.status.toLowerCase()">{{ request.status }}</span></dd>
+    </div>
+    <div>
+      <dt>Start Date</dt>
+      <dd>{{ request.startDate | date: 'mediumDate' }}</dd>
+    </div>
+    <div>
+      <dt>End Date</dt>
+      <dd>{{ request.endDate | date: 'mediumDate' }}</dd>
+    </div>
+    <div>
+      <dt>Submitted</dt>
+      <dd>{{ request.submittedAt ? (request.submittedAt | date: 'medium') : '—' }}</dd>
+    </div>
+    <div>
+      <dt>Reviewed</dt>
+      <dd>{{ request.reviewedAt ? (request.reviewedAt | date: 'medium') : 'Not reviewed yet' }}</dd>
+    </div>
+    <div>
+      <dt>Reviewed By</dt>
+      <dd>{{ request.reviewerName || '—' }}</dd>
+    </div>
+    <div class="full-width">
+      <dt>Reason</dt>
+      <dd>{{ request.reason || 'No reason provided' }}</dd>
+    </div>
+    <div class="full-width">
+      <dt>Reviewer Comment</dt>
+      <dd>{{ request.reviewerComment || '—' }}</dd>
+    </div>
+  </dl>
+</section>

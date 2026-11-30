@@ -1,83 +1,126 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { EmployeeService } from '../../../core/services/employee.service';
+import { Component, Inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { finalize } from 'rxjs';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from '@relynn/ngx-toastr';
+import { EmployeePortalService } from '../../../apiservices/employee-portal';
+import { AuthService } from '../../../core/services/auth';
+import { LeaveRequestDto, NO_EMPLOYEE_LINK_MESSAGE } from '../../../models/employee-portal.models';
+import { LeaveDetails } from './leave-details/leave-details';
 
 @Component({
   selector: 'app-my-leave-requests',
-  imports: [CommonModule],
-  templateUrl: './My-Leave-Requests.html',
-  styleUrl: './My-Leave-Requests.scss',
+  imports: [DatePipe, NgxSpinnerModule, LeaveDetails],
+  templateUrl: './my-leave-requests.html',
+  styleUrl: './my-leave-requests.scss',
 })
 export class MyLeaveRequests implements OnInit {
+  leaveRequests = signal<LeaveRequestDto[]>([]);
+  isLoading = signal(true);
+  errorMessage = signal('');
 
-  employeeId = 4;
+  selectedRequest = signal<LeaveRequestDto | null>(null);
 
-  leaveRequests: any[] = [];
-  isLoading = true;
-  errorMessage = '';
+  confirmingId = signal<number | null>(null);
+  cancellingId = signal<number | null>(null);
+
+  private employeeId: number | null = null;
 
   constructor(
-    private employeeService: EmployeeService,
-    private cdr: ChangeDetectorRef
+    private portalService: EmployeePortalService,
+    private authService: AuthService,
+    private spinner: NgxSpinnerService,
+    private toastr: ToastrService,
+    @Inject(PLATFORM_ID) private platformId: object,
   ) {}
 
   ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    this.employeeId = this.authService.currentUser()?.employeeId ?? null;
+    if (this.employeeId === null) {
+      this.errorMessage.set(NO_EMPLOYEE_LINK_MESSAGE);
+      this.isLoading.set(false);
+      return;
+    }
     this.loadLeaveRequests();
   }
 
-  // Load employee leave requests from backend
   loadLeaveRequests(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
+    if (this.employeeId === null) return;
 
-    this.employeeService.getEmployeeLeaveRequests(this.employeeId).subscribe({
-      next: (data) => {
-        console.log('Leave Requests:', data);
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.spinner.show();
 
-        this.leaveRequests = data.map((request: any) => ({
-          id: request.requestId,
-          leaveType: request.typeName,
-          startDate: request.startDate?.split('T')[0] || '',
-          endDate: request.endDate?.split('T')[0] || '',
-          days: request.totalDays,
-          reason: request.reason || 'No reason provided',
-          status: request.status
-        }));
-
-        console.log('Mapped Leave Requests:', this.leaveRequests);
-
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-
-      error: (error) => {
-        console.error('Error loading leave requests:', error);
-
-        this.errorMessage = 'Failed to load leave requests.';
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
+    this.portalService
+      .getLeaveRequests(this.employeeId)
+      .pipe(finalize(() => this.spinner.hide()))
+      .subscribe({
+        next: (data) => {
+          const list = (Array.isArray(data) ? data : []).sort((a, b) =>
+            (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''),
+          );
+          this.leaveRequests.set(list);
+          this.isLoading.set(false);
+        },
+        error: (err) => {
+          console.log('Leave requests error:', err);
+          this.errorMessage.set('Failed to load leave requests.');
+          this.isLoading.set(false);
+        },
+      });
   }
 
-  // Cancel pending leave request
-  cancelRequest(id: number): void {
-    const confirmed = confirm(
-      'Are you sure you want to cancel this leave request?'
-    );
+  viewDetails(request: LeaveRequestDto): void {
+    this.spinner.show();
+    this.portalService
+      .getLeaveSummary(request.requestId)
+      .pipe(finalize(() => this.spinner.hide()))
+      .subscribe({
+        next: (summary) => {
+          this.selectedRequest.set({
+            ...request,
+            status: summary.status || request.status,
+            reviewedAt: summary.reviewedAt ?? null,
+            reviewerName: summary.reviewerName ?? null,
+            reviewerComment: summary.reviewerComment ?? null,
+          });
+        },
+        error: () => this.selectedRequest.set(request),
+      });
+  }
 
-    if (!confirmed) return;
+  closeDetails(): void {
+    this.selectedRequest.set(null);
+  }
 
-    this.employeeService.cancelLeaveRequest(id, this.employeeId).subscribe({
-      next: () => {
-        alert('Leave request cancelled successfully!');
-        this.loadLeaveRequests();
-      },
+  askCancel(requestId: number): void {
+    this.confirmingId.set(requestId);
+  }
 
-      error: (error) => {
-        console.error('Cancel error:', error);
-        alert('Failed to cancel leave request.');
-      }
-    });
+  keepRequest(): void {
+    this.confirmingId.set(null);
+  }
+
+  confirmCancel(requestId: number): void {
+    if (this.employeeId === null) return;
+
+    this.cancellingId.set(requestId);
+    this.portalService
+      .cancelLeaveRequest(requestId, this.employeeId)
+      .pipe(finalize(() => this.cancellingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.confirmingId.set(null);
+          if (this.selectedRequest()?.requestId === requestId) this.closeDetails();
+          this.toastr.success('Leave request cancelled successfully', 'Success');
+          this.loadLeaveRequests();
+        },
+        error: (err) => {
+          console.log('Cancel error:', err);
+          this.toastr.error('Failed to cancel leave request', 'Error');
+        },
+      });
   }
 }

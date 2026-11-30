@@ -17,7 +17,7 @@
 }
 
 .page-header p {
-  color: #687782;
+  color: #55626C;
   font-size: 14px;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .form-description {
-  color: #687782;
+  color: #55626C;
   font-size: 14px;
   margin-bottom: 28px;
 }
@@ -72,7 +72,7 @@
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: #4F9295;
+  border-color: #2F6B6E;
 }
 
 .form-group textarea {
@@ -125,12 +125,12 @@
 
 .error {
   background-color: #FDECEC;
-  color: #B94A4A;
+  color: #9E3434;
 }
 
 .success {
   background-color: #E8F2F1;
-  color: #4F9295;
+  color: #2F6B6E;
 }
 
 @media (max-width: 650px) {
@@ -156,4 +156,38 @@
 .success {
   color: #166534;
 }
+}
+
+/* Accessibility & signal-form additions */
+.form-group input:focus-visible,
+.form-group select:focus-visible,
+.form-group textarea:focus-visible,
+button:focus-visible {
+  outline: 3px solid #2F6B6E;
+  outline-offset: 2px;
+}
+
+.form-group [aria-invalid='true'] {
+  border-color: #B52B27;
+}
+
+.field-error {
+  min-height: 1em;
+  margin: 0;
+  color: #B52B27;
+  font-size: 13px;
+}
+
+.field-hint {
+  margin: 0;
+  color: #456B89;
+  font-size: 13px;
+}
+
+.field-hint:empty {
+  display: none;
+}
+
+.spinner-text {
+  color: #FFFFFF;
 }

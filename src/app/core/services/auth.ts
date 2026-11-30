@@ -28,6 +28,13 @@ const EMAIL_CLAIMS: readonly string[] = [
   'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
 ];
 
+const EMPLOYEE_ID_CLAIMS: readonly string[] = [
+  'employeeId',
+  'EmployeeId',
+  'employee_id',
+  'EMPLOYEE_ID',
+];
+
 interface JwtPayload {
   exp?: number;
   [claim: string]: unknown;
@@ -37,6 +44,7 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: UserRole;
+  employeeId: number | null;
 }
 
 export interface LoginRequest {
@@ -192,7 +200,9 @@ export class AuthService {
       const email = this.firstString(payload, EMAIL_CLAIMS) ?? '';
       const fullName = this.firstString(payload, NAME_CLAIMS) ?? (email || 'User');
 
-      return { email, fullName, role };
+      const employeeId = this.extractEmployeeId(payload);
+
+      return { email, fullName, role, employeeId };
     } catch {
       return null;
     }
@@ -220,6 +230,17 @@ export class AuthService {
   private normalizeRole(value: string): UserRole | null {
     const lower = value.trim().toLowerCase();
     return USER_ROLES.find((role) => role.toLowerCase() === lower) ?? null;
+  }
+
+  private extractEmployeeId(payload: JwtPayload): number | null {
+    for (const claim of EMPLOYEE_ID_CLAIMS) {
+      const raw = payload[claim];
+      const id = Number(raw);
+      if (raw != null && Number.isInteger(id) && id > 0) {
+        return id;
+      }
+    }
+    return null;
   }
 
   private firstString(payload: JwtPayload, claims: readonly string[]): string | null {

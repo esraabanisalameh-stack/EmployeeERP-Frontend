@@ -1,90 +1,230 @@
 <div class="dashboard-container">
 
-  <div class="dashboard-header">
-    <div>
-      <h1>Dashboard</h1>
-      <p>Welcome back! Here's your overview.</p>
-    </div>
-  </div>
-
-  <div class="welcome-section">
-    <h2>{{ greeting() }}{{ employeeName() ? ', ' + employeeName() : '' }}!</h2>
+  <section class="welcome-section" aria-labelledby="welcome-heading">
+    <h2 id="welcome-heading">{{ greeting }}{{ employeeName() ? ', ' + employeeName() : '' }}!</h2>
     <p>Here's what's happening with you today.</p>
-  </div>
+  </section>
 
   @if (errorMessage()) {
-    <p class="error-message">{{ errorMessage() }}</p>
+    <p class="error-message" role="alert">{{ errorMessage() }}</p>
   }
+
+  <!-- Basic information + quick links -->
+  <div class="info-row">
+    <section class="info-card" aria-labelledby="my-info-heading">
+      <h2 id="my-info-heading">My Information</h2>
+      <dl class="info-list">
+        <div>
+          <dt>Department</dt>
+          <dd>{{ employee()?.DEPARTMENT_NAME || 'Not specified' }}</dd>
+        </div>
+        <div>
+          <dt>Job Title</dt>
+          <dd>{{ employee()?.JOB_TITLE || 'Not specified' }}</dd>
+        </div>
+        <div>
+          <dt>Employment Status</dt>
+          <dd>{{ employee()?.EMPLOYMENT_STATUS || 'Not specified' }}</dd>
+        </div>
+        <div>
+          <dt>Hire Date</dt>
+          <dd>{{ employee()?.HIRE_DATE ? (employee()?.HIRE_DATE | date: 'mediumDate') : 'Not specified' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <nav class="info-card" aria-labelledby="quick-links-heading">
+      <h2 id="quick-links-heading">Quick Links</h2>
+      <ul class="quick-links">
+        <li><a routerLink="/portal/profile">My Profile</a></li>
+        <li><a routerLink="/portal/attendance">Attendance</a></li>
+        <li><a routerLink="/portal/leaves">Request Leave</a></li>
+        <li><a routerLink="/portal/my-leave-requests">My Leave Requests</a></li>
+        <li><a routerLink="/portal/tasks">My Tasks</a></li>
+      </ul>
+    </nav>
+  </div>
 
   <div class="cards-container">
 
-    <!-- Attendance: GET api/Attendance/employee/{id} -->
-    <div class="dashboard-card">
-      <div class="card-icon attendance-icon"><span>✓</span></div>
-      <h3>Attendance Summary</h3>
-
-      @if (attendanceState() === 'loading') {
-        <p class="card-value">Loading...</p>
-      } @else if (attendanceState() === 'error') {
-        <p class="card-value">Not available</p>
-        <span class="card-description">Could not load attendance records.</span>
-      } @else {
-        <p class="card-value">{{ attendanceRecords().length }} Records</p>
-        <span class="card-description">
-@if (attendanceRecords().length === 0) {
-  No attendance records found.
-} @else {
-  @for (s of attendanceByStatus(); track s.status; let last = $last) {
-    {{ s.status }}: {{ s.count }}{{ last ? '' : ' · ' }}
-  } @empty {
-    Attendance records available.
-  }
-}
-        </span>
-      }
-    </div>
-    <div class="dashboard-card">
-      <div class="card-icon leave-icon"><span>▣</span></div>
-      <h3>Leave Balance</h3>
-      <p class="card-value">Not available</p>
-      <span class="card-description">
-        Leave balance is not provided by the API.
-        @if (leaveState() === 'loading') {
-          <br>Leave usage: Loading...
-        } @else if (leaveState() === 'error') {
-          <br>Leave usage: Not available
-        } @else {
-          <br>Leave usage:
-          {{ approvedLeaveDays() === null ? 'Not available' : approvedLeaveDays() + ' approved days taken' }}
-          · {{ pendingLeaveCount() }} pending requests
+    <!-- Attendance -->
+    <section class="dashboard-card" aria-labelledby="attendance-heading">
+      <div class="card-icon attendance-icon" aria-hidden="true"><span>✓</span></div>
+      <h3 id="attendance-heading">Attendance Summary</h3>
+      @switch (attendanceState()) {
+        @case ('loading') {
+          <p class="card-value">Loading...</p>
         }
-      </span>
-    </div>
-    <div class="dashboard-card">
-      <div class="card-icon announcement-icon"><span>▤</span></div>
-      <h3>Announcements</h3>
-      <p class="card-value">Not available</p>
-      <span class="card-description">Announcements are not provided by the API.</span>
-    </div>
+        @case ('error') {
+          <p class="card-value">Not available</p>
+          <p class="card-description">Could not load attendance records.</p>
+        }
+        @default {
+          <p class="card-value">{{ attendanceRecords().length }} Records</p>
+          <p class="card-description">
+            @for (s of attendanceByStatus(); track s.status; let last = $last) {
+              {{ s.status }}: {{ s.count }}{{ last ? '' : ' · ' }}
+            } @empty {
+              No attendance records found.
+            }
+          </p>
+        }
+      }
+    </section>
+
+    <!-- Leave balance -->
+    <section class="dashboard-card" aria-labelledby="leave-heading">
+      <div class="card-icon leave-icon" aria-hidden="true"><span>▣</span></div>
+      <h3 id="leave-heading">Leave Balance</h3>
+      @switch (balanceState()) {
+        @case ('loading') {
+          <p class="card-value">Loading...</p>
+        }
+        @case ('error') {
+          <p class="card-value">Not available</p>
+          <p class="card-description">Could not load leave balance.</p>
+        }
+        @default {
+          @if (currentBalances().length) {
+            <p class="card-value">{{ totalRemainingDays() }} Days Left</p>
+            <ul class="balance-list">
+              @for (b of currentBalances(); track b.balanceId) {
+                <li>
+                  <span>{{ b.typeName }} ({{ b.balanceYear }})</span>
+                  <span>{{ b.remainingDays }} of {{ b.totalDays }} days left</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="card-value">Not set up</p>
+            <p class="card-description">No leave balance has been set up for you yet. Please contact HR.</p>
+          }
+        }
+      }
+    </section>
+
+    <!-- Announcements -->
+    <section class="dashboard-card" aria-labelledby="announcements-card-heading">
+      <div class="card-icon announcement-icon" aria-hidden="true"><span>▤</span></div>
+      <h3 id="announcements-card-heading">Announcements</h3>
+      @switch (announcementState()) {
+        @case ('loading') {
+          <p class="card-value">Loading...</p>
+        }
+        @case ('error') {
+          <p class="card-value">Not available</p>
+          <p class="card-description">Could not load announcements.</p>
+        }
+        @default {
+          <p class="card-value">{{ announcements().length }} Active</p>
+          <p class="card-description">
+            @if (announcements().length) {
+              Latest: {{ announcements()[0].title }}
+            } @else {
+              No active announcements right now.
+            }
+          </p>
+        }
+      }
+    </section>
 
   </div>
-  <div class="announcements-section">
 
+  <!-- Recent leave requests -->
+  <section class="announcements-section" aria-labelledby="recent-leaves-heading">
     <div class="section-header">
       <div>
-        <h2>Announcements & Events</h2>
+        <h2 id="recent-leaves-heading">Recent Leave Requests</h2>
+        <p>
+          {{ pendingLeaveCount() }} pending ·
+          <a routerLink="/portal/my-leave-requests">View all</a>
+        </p>
+      </div>
+    </div>
+
+    @switch (leaveState()) {
+      @case ('loading') { <p class="list-empty">Loading leave requests...</p> }
+      @case ('error') { <p class="list-empty">Could not load leave requests.</p> }
+      @default {
+        <ul class="announcement-list">
+          @for (r of recentLeaveRequests(); track r.requestId) {
+            <li class="announcement-item">
+              <div class="announcement-content">
+                <h3 class="item-title">{{ r.typeName }}</h3>
+                <p>{{ r.startDate | date: 'mediumDate' }} – {{ r.endDate | date: 'mediumDate' }} · {{ r.totalDays }} days</p>
+              </div>
+              <span class="status" [class]="r.status.toLowerCase()">{{ r.status }}</span>
+            </li>
+          } @empty {
+            <li class="list-empty">You have not submitted any leave requests yet.</li>
+          }
+        </ul>
+      }
+    }
+  </section>
+
+  <!-- Announcements & events -->
+  <section class="announcements-section" aria-labelledby="announcements-heading">
+    <div class="section-header">
+      <div>
+        <h2 id="announcements-heading">Announcements &amp; Events</h2>
         <p>Latest updates from your organization</p>
       </div>
     </div>
 
-    <div class="announcement-item">
-      <div class="announcement-icon"><span>▤</span></div>
-      <div class="announcement-content">
-        <h3>Announcements unavailable</h3>
-        <p>Company announcements and events cannot be loaded because no API endpoint provides them.</p>
-      </div>
-    </div>
+    <h3 class="list-heading">Announcements</h3>
+    @switch (announcementState()) {
+      @case ('loading') { <p class="list-empty">Loading announcements...</p> }
+      @case ('error') { <p class="list-empty">Could not load announcements.</p> }
+      @default {
+        <ul class="announcement-list">
+          @for (a of announcements(); track a.id) {
+            <li class="announcement-item">
+              <div class="announcement-icon" aria-hidden="true"><span>▤</span></div>
+              <div class="announcement-content">
+                <h4>{{ a.title }}</h4>
+                @if (a.content) { <p>{{ a.content }}</p> }
+                @if (a.postedAt) {
+                  <p class="announcement-date">Posted {{ a.postedAt | date: 'mediumDate' }}</p>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="list-empty">No active announcements right now.</li>
+          }
+        </ul>
+      }
+    }
 
-  </div>
+    <h3 class="list-heading">Upcoming Events</h3>
+    @switch (eventState()) {
+      @case ('loading') { <p class="list-empty">Loading events...</p> }
+      @case ('error') { <p class="list-empty">Could not load events.</p> }
+      @default {
+        <ul class="announcement-list">
+          @for (e of events(); track e.id) {
+            <li class="announcement-item">
+              <div class="announcement-icon event-icon" aria-hidden="true"><span>◷</span></div>
+              <div class="announcement-content">
+                <h4>{{ e.title }}</h4>
+                @if (e.description) { <p>{{ e.description }}</p> }
+                <p class="announcement-date">
+                  @if (e.eventDate) { {{ e.eventDate | date: 'mediumDate' }} }
+                  @if (e.eventDate && e.location) { · }
+                  {{ e.location }}
+                </p>
+              </div>
+            </li>
+          } @empty {
+            <li class="list-empty">No upcoming events.</li>
+          }
+        </ul>
+      }
+    }
+  </section>
 
 </div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#ffffff" type="ball-spin-clockwise">
+  <p class="spinner-text">Loading...</p>
+</ngx-spinner>

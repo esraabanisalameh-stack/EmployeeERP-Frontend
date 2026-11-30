@@ -5,7 +5,6 @@
   font-family: Arial, sans-serif;
 }
 
-/* Header */
 .profile-header {
   display: flex;
   justify-content: space-between;
@@ -20,11 +19,10 @@
 }
 
 .profile-header p {
-  color: #687782;
+  color: #55626C;
   font-size: 14px;
 }
 
-/* Main Card */
 .profile-card {
   background-color: #FFFFFF;
   border: 1px solid #DCE5EC;
@@ -32,7 +30,6 @@
   padding: 30px;
 }
 
-/* Profile Top */
 .profile-top {
   display: flex;
   align-items: center;
@@ -60,7 +57,7 @@
 }
 
 .profile-title p {
-  color: #687782;
+  color: #55626C;
   margin-bottom: 10px;
 }
 
@@ -72,7 +69,6 @@
   font-size: 12px;
 }
 
-/* Sections */
 .profile-section {
   padding: 25px 0;
   border-bottom: 1px solid #DCE5EC;
@@ -84,7 +80,6 @@
   margin-bottom: 22px;
 }
 
-/* Grid */
 .profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -98,7 +93,7 @@
 }
 
 .form-group label {
-  color: #687782;
+  color: #55626C;
   font-size: 14px;
   font-weight: 600;
 }
@@ -117,12 +112,12 @@
 
 .form-group input:disabled {
   background-color: #F4F6F8;
-  color: #687782;
+  color: #55626C;
   cursor: default;
 }
 
 .form-group input:not(:disabled):focus {
-  border-color: #4F9295;
+  border-color: #2F6B6E;
 }
 
 /* Buttons */
@@ -164,10 +159,9 @@
   cursor: not-allowed;
 }
 
-/* Messages */
 .empty-message {
   padding: 20px;
-  color: #687782;
+  color: #55626C;
   text-align: center;
 }
 
@@ -177,7 +171,6 @@
   text-align: left;
 }
 
-/* Responsive */
 @media (max-width: 700px) {
   .profile-container {
     padding: 20px;
@@ -195,4 +188,69 @@
     align-items: flex-start;
     gap: 15px;
   }
+}
+
+fieldset.profile-section {
+  margin: 0;
+  border-width: 0 0 1px;
+  border-style: solid;
+  border-color: #DCE5EC;
+  min-width: 0;
+}
+
+fieldset.profile-section legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: #456B89;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+
+fieldset.profile-section legend + * {
+  clear: both;
+}
+
+.section-note {
+  clear: both;
+  color: #55626C;
+  font-size: 13px;
+  margin: 0 0 18px;
+}
+
+.profile-top .edit-button {
+  margin-left: auto;
+}
+
+.form-group input[readonly] {
+  background-color: #F4F6F8;
+  color: #34454E;
+  cursor: default;
+}
+
+.form-group input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #2F6B6E;
+  outline-offset: 2px;
+}
+
+.form-group input[aria-invalid='true'] {
+  border-color: #B52B27;
+}
+
+.field-error {
+  min-height: 1em;
+  margin: 0;
+  color: #B52B27;
+  font-size: 13px;
+}
+
+.form-group input:disabled {
+  background-color: #F4F6F8;
+  color: #34454E;
+}
+
+.spinner-text {
+  color: #FFFFFF;
 }
