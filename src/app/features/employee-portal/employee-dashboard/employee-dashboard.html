@@ -1,1 +1,90 @@
-<p>employee-dashboard works!</p>
+<div class="dashboard-container">
+
+  <div class="dashboard-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Welcome back! Here's your overview.</p>
+    </div>
+  </div>
+
+  <div class="welcome-section">
+    <h2>{{ greeting() }}{{ employeeName() ? ', ' + employeeName() : '' }}!</h2>
+    <p>Here's what's happening with you today.</p>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="error-message">{{ errorMessage() }}</p>
+  }
+
+  <div class="cards-container">
+
+    <!-- Attendance: GET api/Attendance/employee/{id} -->
+    <div class="dashboard-card">
+      <div class="card-icon attendance-icon"><span>✓</span></div>
+      <h3>Attendance Summary</h3>
+
+      @if (attendanceState() === 'loading') {
+        <p class="card-value">Loading...</p>
+      } @else if (attendanceState() === 'error') {
+        <p class="card-value">Not available</p>
+        <span class="card-description">Could not load attendance records.</span>
+      } @else {
+        <p class="card-value">{{ attendanceRecords().length }} Records</p>
+        <span class="card-description">
+@if (attendanceRecords().length === 0) {
+  No attendance records found.
+} @else {
+  @for (s of attendanceByStatus(); track s.status; let last = $last) {
+    {{ s.status }}: {{ s.count }}{{ last ? '' : ' · ' }}
+  } @empty {
+    Attendance records available.
+  }
+}
+        </span>
+      }
+    </div>
+    <div class="dashboard-card">
+      <div class="card-icon leave-icon"><span>▣</span></div>
+      <h3>Leave Balance</h3>
+      <p class="card-value">Not available</p>
+      <span class="card-description">
+        Leave balance is not provided by the API.
+        @if (leaveState() === 'loading') {
+          <br>Leave usage: Loading...
+        } @else if (leaveState() === 'error') {
+          <br>Leave usage: Not available
+        } @else {
+          <br>Leave usage:
+          {{ approvedLeaveDays() === null ? 'Not available' : approvedLeaveDays() + ' approved days taken' }}
+          · {{ pendingLeaveCount() }} pending requests
+        }
+      </span>
+    </div>
+    <div class="dashboard-card">
+      <div class="card-icon announcement-icon"><span>▤</span></div>
+      <h3>Announcements</h3>
+      <p class="card-value">Not available</p>
+      <span class="card-description">Announcements are not provided by the API.</span>
+    </div>
+
+  </div>
+  <div class="announcements-section">
+
+    <div class="section-header">
+      <div>
+        <h2>Announcements & Events</h2>
+        <p>Latest updates from your organization</p>
+      </div>
+    </div>
+
+    <div class="announcement-item">
+      <div class="announcement-icon"><span>▤</span></div>
+      <div class="announcement-content">
+        <h3>Announcements unavailable</h3>
+        <p>Company announcements and events cannot be loaded because no API endpoint provides them.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
