@@ -1,0 +1,246 @@
+<div class="dev-role-switcher no-print">
+  <span>&#9888; Dev Role:</span>
+  <button *ngFor="let r of devRoles" class="dev-role-btn" [class.active]="currentRole === r" (click)="setRole(r)">{{ r }}</button>
+</div>
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Leave Management</h1>
+      <p class="page-subtitle">Manage leave requests and balances</p>
+    </div>
+    <button *ngIf="isEmployee" class="btn btn-primary no-print" (click)="openSubmitModal()">+ Request Leave</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs no-print">
+    <button class="tab-btn" [class.active]="activeTab === 'approval'" *ngIf="isHR" (click)="selectTab('approval')">HR Approval Queue</button>
+    <button class="tab-btn" [class.active]="activeTab === 'my-requests'" (click)="selectTab('my-requests')">
+      {{ isEmployee ? 'My Leave Requests' : 'Employee Portal View' }}
+    </button>
+  </div>
+
+  <!-- HR Approval Queue -->
+  <div *ngIf="activeTab === 'approval' && isHR">
+    <div class="card">
+      <!-- Filters -->
+      <div class="filters-row no-print">
+        <div class="filter-group">
+          <label>Employee</label>
+          <select class="form-control" [(ngModel)]="filterEmpId">
+            <option [ngValue]="null">All Employees</option>
+            <option *ngFor="let e of employees" [ngValue]="e.employeeId">{{ e.fullName }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Department</label>
+          <select class="form-control" [(ngModel)]="filterDeptId">
+            <option [ngValue]="null">All Departments</option>
+            <option *ngFor="let d of departments" [ngValue]="d.departmentId">{{ d.departmentName }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Leave Type</label>
+          <select class="form-control" [(ngModel)]="filterLeaveTypeId">
+            <option [ngValue]="null">All Types</option>
+            <option *ngFor="let t of leaveTypes" [ngValue]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Status</label>
+          <select class="form-control" [(ngModel)]="filterStatus">
+            <option value="">All Statuses</option>
+            <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; align-self:flex-end;">
+          <button class="btn btn-primary btn-sm" (click)="applyFilters()">Apply</button>
+          <button class="btn btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Department</th>
+              <th>Leave Type</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Days</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of allRequests">
+              <td>
+                <div style="font-weight:600">{{ r.fullName }}</div>
+                <div style="color:var(--gray-400); font-size:11px">{{ r.employeeNumber }}</div>
+              </td>
+              <td>{{ r.departmentName }}</td>
+              <td>{{ r.typeName }}</td>
+              <td>{{ r.startDate | date:'mediumDate' }}</td>
+              <td>{{ r.endDate | date:'mediumDate' }}</td>
+              <td>{{ r.totalDays }}</td>
+              <td style="max-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.reason || '—' }}</td>
+              <td><span class="badge" [ngClass]="statusBadge(r.status)">{{ r.status }}</span></td>
+              <td>{{ r.submittedAt | date:'shortDate' }}</td>
+              <td class="no-print">
+                <span *ngIf="r.status === 'Pending' && isOwnRequest(r)" class="badge badge-secondary" title="Self-approval is not allowed">Own request</span>
+                <div style="display:flex; gap:6px" *ngIf="r.status === 'Pending' && !isOwnRequest(r)">
+                  <button class="btn btn-success btn-sm" (click)="approve(r)">Approve</button>
+                  <button class="btn btn-danger btn-sm" (click)="openRejectModal(r)">Reject</button>
+                </div>
+                <span *ngIf="r.status !== 'Pending'" style="color:var(--gray-400); font-size:12px">—</span>
+              </td>
+            </tr>
+            <tr *ngIf="allRequests.length === 0">
+              <td colspan="10">
+                <div class="empty-state"><p>No leave requests found.</p></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Leave Portal -->
+  <div *ngIf="activeTab === 'my-requests'">
+    <!-- Leave Balances -->
+    <div class="summary-cards" style="margin-bottom:24px" *ngIf="myBalances.length > 0">
+      <div class="summary-card" *ngFor="let b of myBalances" style="--accent-color: var(--primary)">
+        <div class="sc-label">{{ b.typeName }}</div>
+        <div class="sc-value">{{ b.remainingDays }}</div>
+        <div style="font-size:11px; color:var(--gray-400)">{{ b.usedDays }} / {{ b.totalDays }} days used</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Leave Requests</span>
+        <button class="btn btn-primary btn-sm no-print" (click)="openSubmitModal()">+ New Request</button>
+      </div>
+      <div class="table-wrapper">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Leave Type</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Days</th>
+              <th>Reason</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th>Reviewer Comments</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of myRequests">
+              <td>{{ r.typeName }}</td>
+              <td>{{ r.startDate | date:'mediumDate' }}</td>
+              <td>{{ r.endDate | date:'mediumDate' }}</td>
+              <td>{{ r.totalDays }}</td>
+              <td style="max-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.reason || '—' }}</td>
+              <td>{{ r.submittedAt | date:'shortDate' }}</td>
+              <td><span class="badge" [ngClass]="statusBadge(r.status)">{{ r.status }}</span></td>
+              <td style="max-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.reviewerComment || '—' }}</td>
+              <td class="no-print">
+                <button class="btn btn-secondary btn-sm" *ngIf="r.status === 'Pending'" (click)="cancelRequest(r)">Cancel</button>
+                <span *ngIf="r.status !== 'Pending'" style="color:var(--gray-400); font-size:12px">—</span>
+              </td>
+            </tr>
+            <tr *ngIf="myRequests.length === 0">
+              <td colspan="9">
+                <div class="empty-state"><p>No leave requests found.</p></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" *ngIf="showRejectModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Reject Leave Request</span>
+      <button class="btn-close" (click)="closeRejectModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:14px; color:var(--gray-600)">
+        Rejecting leave request for <strong>{{ rejectingRequest?.fullName }}</strong>
+        ({{ rejectingRequest?.typeName }}, {{ rejectingRequest?.totalDays }} days).
+      </p>
+      <div *ngIf="rejectError" style="padding:10px 14px; background:var(--danger-bg); color:var(--danger); border-radius:var(--radius-sm); margin-bottom:14px; font-size:13px">
+        {{ rejectError }}
+      </div>
+      <div class="form-group">
+        <label>Rejection Reason *</label>
+        <textarea class="form-control" rows="4" [(ngModel)]="rejectComment" (ngModelChange)="rejectError = ''" placeholder="Provide reason for rejection..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeRejectModal()">Cancel</button>
+      <button class="btn btn-danger" (click)="submitReject()">Confirm Rejection</button>
+    </div>
+  </div>
+</div>
+
+<!-- Submit Leave Request Modal -->
+<div class="modal-overlay" *ngIf="showSubmitModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Submit Leave Request</span>
+      <button class="btn-close" (click)="closeSubmitModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="submitError" style="padding:10px 14px; background:var(--danger-bg); color:var(--danger); border-radius:var(--radius-sm); margin-bottom:14px; font-size:13px">
+        {{ submitError }}
+      </div>
+
+      <!-- Balance preview -->
+      <div *ngIf="selectedBalance" style="padding:10px 14px; background:var(--primary-light); border-radius:var(--radius-sm); margin-bottom:16px; font-size:13px; color:var(--primary)">
+        Available: <strong>{{ selectedBalance.remainingDays }}</strong> days remaining of {{ selectedBalance.totalDays }} total
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Leave Type *</label>
+          <select class="form-control" [(ngModel)]="submitForm.leaveTypeId">
+            <option [ngValue]="undefined">Select type...</option>
+            <option *ngFor="let t of leaveTypes" [ngValue]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input type="date" class="form-control" [(ngModel)]="submitForm.startDate" />
+        </div>
+        <div class="form-group">
+          <label>End Date *</label>
+          <input type="date" class="form-control" [(ngModel)]="submitForm.endDate" />
+        </div>
+        <div class="form-group full" *ngIf="requestedDays > 0" style="font-size:13px; color:var(--gray-600)">
+          Requested: <strong>{{ requestedDays }}</strong> day(s)
+        </div>
+        <div class="form-group full">
+          <label>Reason</label>
+          <textarea class="form-control" [(ngModel)]="submitForm.reason" placeholder="Optional reason..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeSubmitModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitLeaveRequest()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#2563eb" type="ball-spin-clockwise"></ngx-spinner>

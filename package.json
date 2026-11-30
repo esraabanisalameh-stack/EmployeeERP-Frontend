@@ -12,6 +12,7 @@
   "private": true,
   "packageManager": "npm@11.20.0",
   "dependencies": {
+    "@angular/animations": "^22.3.0",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
@@ -20,7 +21,10 @@
     "@angular/platform-server": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.0",
+    "@relynn/ngx-toastr": "^22.0.0",
     "express": "^5.1.0",
+    "jwt-decode": "^4.0.0",
+    "ngx-spinner": "^22.0.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -1,0 +1,246 @@
+<div class="dev-role-switcher no-print">
+  <span>&#9888; Dev Role:</span>
+  <button *ngFor="let r of devRoles" class="dev-role-btn" [class.active]="currentRole === r" (click)="setRole(r)">{{ r }}</button>
+</div>
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Attendance Management</h1>
+      <p class="page-subtitle">Track and manage employee attendance records</p>
+    </div>
+    <button *ngIf="isHR" class="btn btn-primary no-print" (click)="openAddModal()">
+      + Record Attendance
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+    <div class="summary-card" style="--accent-color: var(--success)">
+      <div class="sc-label">Present</div>
+      <div class="sc-value">{{ summaryPresent }}</div>
+      <div class="sc-icon">✓</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--danger)">
+      <div class="sc-label">Absent</div>
+      <div class="sc-value">{{ summaryAbsent }}</div>
+      <div class="sc-icon">✗</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--warning)">
+      <div class="sc-label">Late</div>
+      <div class="sc-value">{{ summaryLate }}</div>
+      <div class="sc-icon">⏱</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--info)">
+      <div class="sc-label">On Leave</div>
+      <div class="sc-value">{{ summaryOnLeave }}</div>
+      <div class="sc-icon">📋</div>
+    </div>
+  </div>
+
+  <!-- Filters (HR only) -->
+  <div class="card" *ngIf="isHR">
+    <div class="filters-row no-print">
+      <div class="filter-group">
+        <label>Employee</label>
+        <select class="form-control" [(ngModel)]="filterEmployeeId">
+          <option [ngValue]="null">All Employees</option>
+          <option *ngFor="let e of employees" [ngValue]="e.employeeId">{{ e.fullName }}</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Department</label>
+        <select class="form-control" [(ngModel)]="filterDeptId">
+          <option [ngValue]="null">All Departments</option>
+          <option *ngFor="let d of departments" [ngValue]="d.departmentId">{{ d.departmentName }}</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Status</label>
+        <select class="form-control" [(ngModel)]="filterStatus">
+          <option value="">All Statuses</option>
+          <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Date From</label>
+        <input type="date" class="form-control" [(ngModel)]="filterDateFrom" />
+      </div>
+      <div class="filter-group">
+        <label>Date To</label>
+        <input type="date" class="form-control" [(ngModel)]="filterDateTo" />
+      </div>
+      <div style="display:flex; gap:8px; align-self:flex-end;">
+        <button class="btn btn-primary btn-sm" (click)="applyFilters()">Apply</button>
+        <button class="btn btn-secondary btn-sm" (click)="clearFilters()">Clear</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th *ngIf="isHR" class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of filteredRecords">
+            <td>
+              <div style="font-weight:600">{{ r.fullName }}</div>
+              <div style="color:var(--gray-400); font-size:11px">{{ r.employeeNumber }}</div>
+            </td>
+            <td>{{ r.departmentName }}</td>
+            <td>{{ r.attendanceDate | date:'mediumDate' }}</td>
+            <td>{{ r.checkIn ? (r.checkIn | date:'shortTime') : '—' }}</td>
+            <td>{{ r.checkOut ? (r.checkOut | date:'shortTime') : '—' }}</td>
+            <td><span class="badge" [ngClass]="statusBadge(r.status)">{{ r.status }}</span></td>
+            <td style="max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ r.notes || '—' }}</td>
+            <td *ngIf="isHR" class="no-print">
+              <button class="btn btn-secondary btn-sm" (click)="openEditModal(r)">Edit</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredRecords.length === 0">
+            <td colspan="8">
+              <div class="empty-state"><p>No attendance records found.</p></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Employee self-view -->
+  <div class="card" *ngIf="!isHR">
+    <div class="card-header">
+      <span class="card-title">My Attendance Records</span>
+      <div class="no-print" style="display:flex; gap:8px; align-items:center">
+        <span *ngIf="todayRecord?.checkIn" style="color:var(--gray-500); font-size:12px">
+          Today: in {{ todayRecord?.checkIn | date:'shortTime' }}
+          <ng-container *ngIf="todayRecord?.checkOut"> · out {{ todayRecord?.checkOut | date:'shortTime' }}</ng-container>
+        </span>
+        <button class="btn btn-success btn-sm" [disabled]="!canCheckIn" (click)="checkIn()">Check In</button>
+        <button class="btn btn-secondary btn-sm" [disabled]="!canCheckOut" (click)="checkOut()">Check Out</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th>Status</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of records">
+            <td>{{ r.attendanceDate | date:'mediumDate' }}</td>
+            <td>{{ r.checkIn ? (r.checkIn | date:'shortTime') : '—' }}</td>
+            <td>{{ r.checkOut ? (r.checkOut | date:'shortTime') : '—' }}</td>
+            <td><span class="badge" [ngClass]="statusBadge(r.status)">{{ r.status }}</span></td>
+            <td>{{ r.notes || '—' }}</td>
+          </tr>
+          <tr *ngIf="records.length === 0">
+            <td colspan="5">
+              <div class="empty-state"><p>No attendance records found.</p></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Attendance Modal -->
+<div class="modal-overlay" *ngIf="showAddModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Record Attendance</span>
+      <button class="btn-close" (click)="closeAddModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Employee *</label>
+          <select class="form-control" [(ngModel)]="newRecord.employeeId">
+            <option [ngValue]="undefined">Select employee...</option>
+            <option *ngFor="let e of employees" [ngValue]="e.employeeId">{{ e.fullName }}</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Date *</label>
+          <input type="date" class="form-control" [(ngModel)]="newRecord.attendanceDate" />
+        </div>
+        <div class="form-group">
+          <label>Check In</label>
+          <input type="datetime-local" class="form-control" [(ngModel)]="newRecord.checkIn" />
+        </div>
+        <div class="form-group">
+          <label>Check Out</label>
+          <input type="datetime-local" class="form-control" [(ngModel)]="newRecord.checkOut" />
+        </div>
+        <div class="form-group">
+          <label>Status *</label>
+          <select class="form-control" [(ngModel)]="newRecord.status">
+            <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea class="form-control" [(ngModel)]="newRecord.notes"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeAddModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitAdd()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit / Correction Modal -->
+<div class="modal-overlay" *ngIf="showEditModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">HR Check-in/out Correction</span>
+      <button class="btn-close" (click)="closeEditModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:14px; color:var(--gray-600)">Attendance date: <strong>{{ editRecord.attendanceDate | date:'mediumDate' }}</strong></p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Check In</label>
+          <input type="datetime-local" class="form-control" [(ngModel)]="editRecord.checkIn" />
+        </div>
+        <div class="form-group">
+          <label>Check Out</label>
+          <input type="datetime-local" class="form-control" [(ngModel)]="editRecord.checkOut" />
+        </div>
+        <div class="form-group">
+          <label>Status *</label>
+          <select class="form-control" [(ngModel)]="editRecord.status">
+            <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea class="form-control" [(ngModel)]="editRecord.notes"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitEdit()">Update Record</button>
+    </div>
+  </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#2563eb" type="ball-spin-clockwise"></ngx-spinner>

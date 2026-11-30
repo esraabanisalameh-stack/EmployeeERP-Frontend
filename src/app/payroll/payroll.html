@@ -1,0 +1,221 @@
+<div class="dev-role-switcher no-print">
+  <span>&#9888; Dev Role:</span>
+  <button *ngFor="let r of devRoles" class="dev-role-btn" [class.active]="currentRole === r" (click)="setRole(r)">{{ r }}</button>
+</div>
+
+<!-- Unauthorized -->
+<div class="page-container" *ngIf="!isAuthorized">
+  <div class="card">
+    <div class="card-body">
+      <div class="unauthorized-box">
+        <div class="unauth-icon">🔒</div>
+        <h2>Access Restricted</h2>
+        <p>Payroll management is only accessible to HR Staff, Payroll Officers, and Administrators.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Authorized View -->
+<div class="page-container" *ngIf="isAuthorized">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Payroll Management</h1>
+      <p class="page-subtitle">Process, review and manage employee payroll</p>
+    </div>
+    <button class="btn btn-secondary no-print" (click)="openSalaryModal()">+ Salary Record</button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+    <div class="summary-card" style="--accent-color: var(--primary)">
+      <div class="sc-label">Employees Processed · {{ summaryPeriodLabel }}</div>
+      <div class="sc-value">{{ distinctEmployees }}</div>
+      <div class="sc-icon">👥</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--info)">
+      <div class="sc-label">Total Basic Salary</div>
+      <div class="sc-value" style="font-size:18px">{{ totalBasic | currency:'USD':'symbol':'1.0-0' }}</div>
+      <div class="sc-icon">💰</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--success)">
+      <div class="sc-label">Total Allowances</div>
+      <div class="sc-value" style="font-size:18px">{{ totalAllowances | currency:'USD':'symbol':'1.0-0' }}</div>
+      <div class="sc-icon">➕</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--warning)">
+      <div class="sc-label">Total Deductions</div>
+      <div class="sc-value" style="font-size:18px">{{ totalDeductions | currency:'USD':'symbol':'1.0-0' }}</div>
+      <div class="sc-icon">➖</div>
+    </div>
+    <div class="summary-card" style="--accent-color: var(--purple)">
+      <div class="sc-label">Total Net Payroll</div>
+      <div class="sc-value" style="font-size:18px">{{ totalNet | currency:'USD':'symbol':'1.0-0' }}</div>
+      <div class="sc-icon">✅</div>
+    </div>
+  </div>
+
+  <!-- Payroll Calculator -->
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-header">
+      <span class="card-title">Payroll Calculator & Record Generator</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
+        <div class="form-group">
+          <label>Employee</label>
+          <select class="form-control" [(ngModel)]="calcEmployeeId" (ngModelChange)="onCalcEmployeeChange()">
+            <option [ngValue]="null">Select employee...</option>
+            <option *ngFor="let e of employees" [ngValue]="e.employeeId">{{ e.fullName }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Month</label>
+          <select class="form-control" [(ngModel)]="calcMonth">
+            <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Year</label>
+          <select class="form-control" [(ngModel)]="calcYear">
+            <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Basic Salary</label>
+          <input type="number" class="form-control" [(ngModel)]="calcBasic" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Allowances</label>
+          <input type="number" class="form-control" [(ngModel)]="calcAllowances" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Deductions</label>
+          <input type="number" class="form-control" [(ngModel)]="calcDeductions" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Unpaid Leave Deduction (estimate)</label>
+          <input type="number" class="form-control" [(ngModel)]="calcUnpaid" min="0" />
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <label>Net Salary (computed)</label>
+          <div style="padding:8px 12px; background:var(--primary-light); border-radius:var(--radius-sm); font-size:16px; font-weight:700; color:var(--primary)">
+            {{ calcNet | currency:'USD':'symbol':'1.2-2' }}
+          </div>
+        </div>
+      </div>
+      <p *ngIf="calcEmployeeId && salaryLoaded" style="margin-top:12px; font-size:12px; color:var(--gray-500)">
+        <ng-container *ngIf="currentSalary && !salaryChanged">Using current salary record (effective {{ currentSalary.effectiveFrom | date:'mediumDate' }}).</ng-container>
+        <ng-container *ngIf="salaryChanged">Amounts changed — a new current salary record will be saved before generating.</ng-container>
+        Unpaid-leave deductions are recalculated by the server from approved unpaid leave in {{ calcPeriodLabel }}.
+      </p>
+      <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap">
+        <button class="btn btn-primary no-print" (click)="generateSingle()">Save &amp; Generate for {{ calcPeriodLabel }}</button>
+        <button class="btn btn-secondary no-print" (click)="generateBulk()">Generate Bulk (All Active Employees)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payroll Summaries Table -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Payroll Records</span>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap" class="no-print">
+        <select class="form-control" style="width:140px" [(ngModel)]="filterMonth">
+          <option [ngValue]="null">All Months</option>
+          <option *ngFor="let m of months" [ngValue]="m.value">{{ m.label }}</option>
+        </select>
+        <select class="form-control" style="width:100px" [(ngModel)]="filterYear">
+          <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
+        </select>
+        <button class="btn btn-primary btn-sm" (click)="applyFilter()">Filter</button>
+        <button class="btn btn-secondary btn-sm" (click)="clearFilter()">Clear</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Job Title</th>
+            <th>Month/Year</th>
+            <th>Basic Salary</th>
+            <th>Allowances</th>
+            <th>Deductions</th>
+            <th>Unpaid Deduction</th>
+            <th>Net Salary</th>
+            <th>Status</th>
+            <th>Generated At</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of summaries">
+            <td>
+              <div style="font-weight:600">{{ r.fullName }}</div>
+              <div style="color:var(--gray-400); font-size:11px">{{ r.employeeNumber }}</div>
+            </td>
+            <td>{{ r.departmentName }}</td>
+            <td>{{ r.jobTitle || '—' }}</td>
+            <td>{{ months[r.payMonth - 1]?.label }} {{ r.payYear }}</td>
+            <td>{{ r.basicSalary | currency:'USD':'symbol':'1.0-0' }}</td>
+            <td>{{ r.allowances | currency:'USD':'symbol':'1.0-0' }}</td>
+            <td>{{ r.deductions | currency:'USD':'symbol':'1.0-0' }}</td>
+            <td>{{ r.unpaidLeaveDeduction | currency:'USD':'symbol':'1.0-0' }}</td>
+            <td style="font-weight:600; color:var(--primary)">{{ r.netSalary | currency:'USD':'symbol':'1.0-0' }}</td>
+            <td><span class="badge" [ngClass]="statusBadge(r.status)">{{ r.status }}</span></td>
+            <td>{{ r.generatedAt | date:'shortDate' }}</td>
+          </tr>
+          <tr *ngIf="summaries.length === 0">
+            <td colspan="11">
+              <div class="empty-state"><p>No payroll records found for the selected period.</p></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Salary Record Modal -->
+<div class="modal-overlay" *ngIf="showSalaryModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Add Salary Record</span>
+      <button class="btn-close" (click)="closeSalaryModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Employee *</label>
+          <select class="form-control" [(ngModel)]="salaryForm.employeeId">
+            <option [ngValue]="undefined">Select employee...</option>
+            <option *ngFor="let e of employees" [ngValue]="e.employeeId">{{ e.fullName }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Basic Salary *</label>
+          <input type="number" class="form-control" [(ngModel)]="salaryForm.basicSalary" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Allowances</label>
+          <input type="number" class="form-control" [(ngModel)]="salaryForm.allowances" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Deductions</label>
+          <input type="number" class="form-control" [(ngModel)]="salaryForm.deductions" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Effective From</label>
+          <input type="date" class="form-control" [(ngModel)]="salaryForm.effectiveFrom" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeSalaryModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="saveSalaryRecord()">Save Record</button>
+    </div>
+  </div>
+</div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#2563eb" type="ball-spin-clockwise"></ngx-spinner>
