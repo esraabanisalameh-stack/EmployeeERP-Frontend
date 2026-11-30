@@ -1,0 +1,150 @@
+.leave-container {
+  padding: 30px;
+  min-height: 100vh;
+  background: #f4f6f8;
+  font-family: Arial, sans-serif;
+}
+
+.page-header {
+  margin-bottom: 25px;
+
+  h1 {
+    color: #243447;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: #7b8794;
+    margin: 0;
+  }
+}
+
+.leave-card {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  border: 1px solid #e5e9ed;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+
+  h2 {
+    color: #243447;
+    margin: 0;
+    font-size: 20px;
+  }
+
+  span {
+    color: #6c7a89;
+    background: #f1f4f7;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+  }
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+}
+
+thead {
+  background: #f7f9fb;
+}
+
+th {
+  color: #526273;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  padding: 15px;
+  border-bottom: 1px solid #e5e9ed;
+}
+
+td {
+  padding: 16px 15px;
+  color: #455566;
+  font-size: 14px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pending {
+  background: #fff4d6;
+  color: #a87800;
+}
+
+.approved {
+  background: #dff5e8;
+  color: #218653;
+}
+
+.rejected {
+  background: #fde5e5;
+  color: #c0392b;
+}
+
+.cancel-button {
+  background: #fff;
+  border: 1px solid #e57373;
+  color: #d9534f;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.cancel-button:hover {
+  background: #d9534f;
+  color: white;
+}
+
+.no-action {
+  color: #a0a8b0;
+}
+
+.empty-message {
+  text-align: center;
+  padding: 30px;
+  color: #8a96a3;
+}
+
+@media (max-width: 650px) {
+  .leave-container {
+    padding: 15px;
+  }
+
+  .leave-card {
+    padding: 15px;
+  }
+
+  .page-header h1 {
+    font-size: 24px;
+  }
+
+  .table-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .cancelled {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+}

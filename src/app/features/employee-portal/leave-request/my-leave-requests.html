@@ -1,0 +1,75 @@
+<div class="leave-container">
+
+  <div class="page-header">
+    <h1>My Leave Requests</h1>
+    <p>View and manage your submitted leave requests</p>
+  </div>
+
+  <div class="leave-card">
+
+    <div class="table-header">
+      <h2>Leave History</h2>
+      <span>{{ leaveRequests.length }} Requests</span>
+    </div>
+
+    <div *ngIf="isLoading" class="empty-message">
+      Loading leave requests...
+    </div>
+
+    <div *ngIf="errorMessage" class="empty-message">
+      {{ errorMessage }}
+    </div>
+
+    <div class="table-wrapper" *ngIf="!isLoading && !errorMessage">
+      <table>
+        <thead>
+          <tr>
+            <th>Leave Type</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Days</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let request of leaveRequests">
+            <td>{{ request.leaveType }}</td>
+            <td>{{ request.startDate }}</td>
+            <td>{{ request.endDate }}</td>
+            <td>{{ request.days }}</td>
+            <td>{{ request.reason }}</td>
+
+            <td>
+              <span class="status" [ngClass]="request.status.toLowerCase()">
+                {{ request.status }}
+              </span>
+            </td>
+
+            <td>
+              <button
+                *ngIf="request.status === 'Pending'"
+                class="cancel-button"
+                (click)="cancelRequest(request.id)">
+                Cancel
+              </button>
+
+              <span *ngIf="request.status !== 'Pending'" class="no-action">
+                —
+              </span>
+            </td>
+          </tr>
+
+          <tr *ngIf="leaveRequests.length === 0">
+            <td colspan="7" class="empty-message">
+              No leave requests found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

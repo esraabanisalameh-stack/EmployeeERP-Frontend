@@ -1,39 +1,238 @@
 import { Routes } from '@angular/router';
 
-import { LeaveRequest } from './features/employee-portal/leave-request/leave-request';
+import { guestGuard, roleGuard } from './core/guards/role.guard';
+
 import { EmployeeDashboard } from './features/employee-portal/employee-dashboard/employee-dashboard';
 import { EmployeeProfile } from './features/employee-portal/employee-profile/employee-profile';
+import { LeaveRequest } from './features/employee-portal/leave-request/leave-request';
 import { MyLeaveRequests } from './features/employee-portal/leave-request/my-leave-requests';
 
-export const routes: Routes = [
-  // Employee Portal
-  { path: '', component: EmployeeDashboard },
-  { path: 'profile', component: EmployeeProfile },
-  { path: 'leave-request', component: LeaveRequest },
-  { path: 'my-leave-requests', component: MyLeaveRequests },
+const placeholder = () =>
+  import('./shared/placeholder-page/placeholder-page')
+    .then((m) => m.PlaceholderPage);
 
-  // Team Pages
+const ALL_STAFF = ['Employee', 'HR', 'Payroll', 'Admin'];
+
+export const routes: Routes = [
+  // Public Pages
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
+
   {
-    path: 'attendance',
+    path: 'home',
+    canActivate: [guestGuard],
     loadComponent: () =>
-      import('./attendance/attendance').then(m => m.AttendanceComponent)
+      import('./features/public/home/home').then((m) => m.Home),
   },
+
   {
-    path: 'leave',
+    path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () =>
-      import('./leave-management/leave-management').then(m => m.LeaveManagement)
+      import('./features/public/login/login').then((m) => m.Login),
   },
+
+  // Authenticated Layout
   {
-    path: 'payroll',
+    path: '',
     loadComponent: () =>
-      import('./payroll/payroll').then(m => m.PayrollComponent)
-  },
-  {
-    path: 'reports',
-    loadComponent: () =>
-      import('./reports/reports').then(m => m.Reports)
+      import('./layout/layout-shell/layout-shell').then((m) => m.LayoutShell),
+    canActivateChild: [roleGuard],
+
+    children: [
+      // Employee Portal
+      {
+        path: 'portal/dashboard',
+        data: {
+          roles: ALL_STAFF,
+          title: 'Dashboard',
+          subtitle: 'Welcome back! Here is your overview.',
+        },
+        component: EmployeeDashboard,
+      },
+
+      {
+        path: 'portal/profile',
+        data: {
+          roles: ALL_STAFF,
+          title: 'My Profile',
+          subtitle: 'Your personal information',
+        },
+        component: EmployeeProfile,
+      },
+
+      {
+        path: 'portal/leaves',
+        data: {
+          roles: ALL_STAFF,
+          title: 'Leave Requests',
+          subtitle: 'Submit and track your leave requests',
+        },
+        component: LeaveRequest,
+      },
+
+      {
+        path: 'portal/my-leave-requests',
+        data: {
+          roles: ALL_STAFF,
+          title: 'My Leave Requests',
+          subtitle: 'Track your submitted leave requests',
+        },
+        component: MyLeaveRequests,
+      },
+
+      {
+        path: 'portal/attendance',
+        data: {
+          roles: ALL_STAFF,
+          title: 'Attendance',
+          subtitle: 'View your attendance records',
+        },
+        loadComponent: () =>
+          import('./attendance/attendance')
+            .then((m) => m.AttendanceComponent),
+      },
+
+      {
+        path: 'portal/tasks',
+        data: {
+          roles: ALL_STAFF,
+          title: 'My Tasks',
+          subtitle: 'Review your assigned tasks',
+        },
+        loadComponent: placeholder,
+      },
+
+      {
+        path: 'portal/announcements',
+        data: {
+          roles: ALL_STAFF,
+          title: 'Announcements',
+          subtitle: 'Latest updates from your organization',
+        },
+        loadComponent: placeholder,
+      },
+
+      // Admin
+      {
+        path: 'admin/dashboard',
+        data: {
+          roles: ['Admin'],
+          title: 'Admin Dashboard',
+          subtitle: 'Overview of system activity',
+        },
+        loadComponent: placeholder,
+      },
+
+      {
+        path: 'admin/users-roles',
+        data: {
+          roles: ['Admin'],
+          title: 'User & Role Management',
+          subtitle: 'Manage system accounts, roles, and access',
+        },
+        loadComponent: () =>
+          import('./features/admin/user-role-management/user-role-management')
+            .then((m) => m.UserRoleManagement),
+      },
+
+      {
+        path: 'admin/roles',
+        data: {
+          roles: ['Admin'],
+          title: 'Roles & Permissions',
+          subtitle: 'Review system roles and their access',
+        },
+        loadComponent: placeholder,
+      },
+
+      {
+        path: 'admin/settings',
+        data: {
+          roles: ['Admin'],
+          title: 'System Settings',
+          subtitle: 'Configure the system',
+        },
+        loadComponent: placeholder,
+      },
+
+      // HR
+      {
+        path: 'hr/dashboard',
+        data: {
+          roles: ['HR', 'Admin'],
+          title: 'HR Dashboard',
+          subtitle: 'Workforce overview',
+        },
+        loadComponent: placeholder,
+      },
+
+      {
+        path: 'hr/employees',
+        data: {
+          roles: ['HR', 'Admin'],
+          title: 'Employees & Departments',
+          subtitle: 'Manage employee records and departments',
+        },
+        loadComponent: placeholder,
+      },
+
+      {
+        path: 'operations/attendance-leaves',
+        data: {
+          roles: ['HR', 'Admin'],
+          title: 'Attendance & Leaves',
+          subtitle: 'Track attendance and review leave requests',
+        },
+        loadComponent: placeholder,
+      },
+
+      // Payroll
+      {
+        path: 'payroll',
+        data: {
+          roles: ['Payroll', 'Admin'],
+          title: 'Payroll Management',
+          subtitle: 'Manage salaries and payslips',
+        },
+        loadComponent: () =>
+          import('./payroll/payroll')
+            .then((m) => m.PayrollComponent),
+      },
+
+      // Reports
+      {
+        path: 'reports',
+        data: {
+          roles: ['HR', 'Payroll', 'Admin'],
+          title: 'Reports',
+          subtitle: 'Workforce and payroll reports',
+        },
+        loadComponent: () =>
+          import('./reports/reports')
+            .then((m) => m.Reports),
+      },
+
+      // Team Leave Management
+      {
+        path: 'leave',
+        data: {
+          roles: ['HR', 'Admin'],
+          title: 'Leave Management',
+          subtitle: 'Manage employee leave',
+        },
+        loadComponent: () =>
+          import('./leave-management/leave-management')
+            .then((m) => m.LeaveManagement),
+      },
+
+      // Old routes redirects
+      { path: 'profile', redirectTo: 'portal/profile' },
+      { path: 'leave-request', redirectTo: 'portal/leaves' },
+      { path: 'my-leave-requests', redirectTo: 'portal/my-leave-requests' },
+      { path: 'attendance', redirectTo: 'portal/attendance' },
+    ],
   },
 
   // Fallback
-  { path: '**', redirectTo: '' }
+  { path: '**', redirectTo: 'home' },
 ];
