@@ -1,0 +1,140 @@
+<div class="profile-container">
+
+  @if (isLoading()) {
+    <p class="empty-message" role="status">Loading employee profile...</p>
+  } @else if (loadError()) {
+    <p class="empty-message save-error" role="alert">{{ loadError() }}</p>
+  } @else {
+    <form class="profile-card" [formGroup]="profileForm" (ngSubmit)="saveChanges()" novalidate>
+
+      <div class="profile-top">
+        <div class="profile-avatar" aria-hidden="true">{{ initials }}</div>
+        <div class="profile-title">
+          <h2>{{ profile()?.FULL_NAME }}</h2>
+          <p>{{ profile()?.JOB_TITLE || 'Position not specified' }}</p>
+          @if (role) {
+            <span class="employee-badge">{{ role }}</span>
+          }
+        </div>
+
+        @if (!isEditing()) {
+          <button type="button" class="edit-button" (click)="editProfile()">Edit Profile</button>
+        }
+      </div>
+
+      <fieldset class="profile-section">
+        <legend>Personal Information</legend>
+        <div class="profile-grid">
+
+          <div class="form-group">
+            <label for="profile-full-name">Full Name</label>
+            <input id="profile-full-name" type="text" [value]="profile()?.FULL_NAME ?? ''" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-employee-number">Employee Number</label>
+            <input id="profile-employee-number" type="text"
+                   [value]="profile()?.EMPLOYEE_NUMBER || profile()?.EMPLOYEE_ID || 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-email">Email Address</label>
+            <input id="profile-email" type="email" autocomplete="email" formControlName="email"
+                   [attr.aria-invalid]="profileForm.controls.email.touched && profileForm.controls.email.invalid"
+                   aria-describedby="profile-email-error">
+            <p id="profile-email-error" class="field-error">
+              @if (profileForm.controls.email.touched) {
+                @if (profileForm.controls.email.errors?.['required']) { Email is required. }
+                @else if (profileForm.controls.email.errors?.['email']) { Please enter a valid email address. }
+              }
+            </p>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-phone">Phone Number</label>
+            <input id="profile-phone" type="tel" autocomplete="tel" formControlName="phone"
+                   [attr.aria-invalid]="profileForm.controls.phone.touched && profileForm.controls.phone.invalid"
+                   aria-describedby="profile-phone-error">
+            <p id="profile-phone-error" class="field-error">
+              @if (profileForm.controls.phone.touched) {
+                @if (profileForm.controls.phone.errors?.['required']) { Phone number is required. }
+                @else if (profileForm.controls.phone.errors?.['pattern']) { Please enter a valid phone number. }
+              }
+            </p>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-address">Address</label>
+            <input id="profile-address" type="text" autocomplete="street-address"
+                   formControlName="address" placeholder="Enter your address">
+          </div>
+
+        </div>
+      </fieldset>
+
+      <fieldset class="profile-section">
+        <legend>Employment Information</legend>
+        <p class="section-note">These fields are managed by HR and cannot be edited here.</p>
+        <div class="profile-grid">
+
+          <div class="form-group">
+            <label for="profile-department">Department</label>
+            <input id="profile-department" type="text"
+                   [value]="profile()?.DEPARTMENT_NAME || 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-position">Job Title</label>
+            <input id="profile-position" type="text"
+                   [value]="profile()?.JOB_TITLE || 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-hire-date">Hire Date</label>
+            <input id="profile-hire-date" type="text"
+                   [value]="profile()?.HIRE_DATE ? (profile()?.HIRE_DATE | date: 'mediumDate') : 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-employment-type">Employment Type</label>
+            <input id="profile-employment-type" type="text"
+                   [value]="profile()?.EMPLOYMENT_TYPE || 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-employment-status">Employment Status</label>
+            <input id="profile-employment-status" type="text"
+                   [value]="profile()?.EMPLOYMENT_STATUS || 'Not specified'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-role">Role</label>
+            <input id="profile-role" type="text" [value]="role || 'Not available'" readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-salary">Salary</label>
+            <input id="profile-salary" type="text"
+                   [value]="profile()?.SALARY != null ? profile()?.SALARY + ' JD' : 'Not available'" readonly>
+          </div>
+
+        </div>
+      </fieldset>
+
+      @if (isEditing()) {
+        <div class="profile-actions">
+          <button type="button" class="cancel-button" (click)="cancelEdit()" [disabled]="isSaving()">Cancel</button>
+          <button type="submit" class="save-button" [disabled]="isSaving()">
+            {{ isSaving() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      }
+
+    </form>
+  }
+
+</div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#ffffff" type="ball-spin-clockwise">
+  <p class="spinner-text">Loading...</p>
+</ngx-spinner>

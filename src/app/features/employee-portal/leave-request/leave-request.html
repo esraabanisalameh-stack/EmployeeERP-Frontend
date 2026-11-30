@@ -1,0 +1,82 @@
+<div class="leave-container">
+
+  <section class="leave-card" aria-labelledby="leave-form-heading">
+
+    <h2 id="leave-form-heading">Request Details</h2>
+    <p class="form-description">
+      Fill in the information below to submit your leave request. All fields are required.
+    </p>
+
+    <form [formGroup]="leaveForm" (ngSubmit)="submitRequest()" novalidate>
+
+      <div class="form-group">
+        <label for="leave-type">Leave Type</label>
+        <select id="leave-type" formControlName="leaveTypeId"
+                [attr.aria-invalid]="!!fieldError('leaveTypeId')"
+                aria-describedby="leave-type-balance leave-type-error">
+          <option value="" disabled>Select leave type</option>
+          @for (type of leaveTypes; track type.id) {
+            <option [value]="type.id">{{ type.name }}</option>
+          }
+        </select>
+        <p id="leave-type-balance" class="field-hint">
+          @if (selectedBalance; as b) {
+            {{ b.remainingDays }} of {{ b.totalDays }} days left ({{ b.balanceYear }})
+          }
+        </p>
+        <p id="leave-type-error" class="field-error">{{ fieldError('leaveTypeId') }}</p>
+      </div>
+
+      <div class="date-grid">
+        <div class="form-group">
+          <label for="leave-start">Start Date</label>
+          <input id="leave-start" type="date" formControlName="startDate" [min]="today"
+                 [attr.aria-invalid]="!!fieldError('startDate')"
+                 aria-describedby="leave-start-error">
+          <p id="leave-start-error" class="field-error">{{ fieldError('startDate') }}</p>
+        </div>
+
+        <div class="form-group">
+          <label for="leave-end">End Date</label>
+          <input id="leave-end" type="date" formControlName="endDate"
+                 [min]="leaveForm.controls.startDate.value || today"
+                 [attr.aria-invalid]="!!fieldError('endDate')"
+                 aria-describedby="leave-end-error">
+          <p id="leave-end-error" class="field-error">{{ fieldError('endDate') }}</p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="leave-reason">Reason</label>
+        <textarea id="leave-reason" rows="4" formControlName="reason"
+                  placeholder="Enter the reason for your leave..."
+                  [attr.aria-invalid]="!!fieldError('reason')"
+                  aria-describedby="leave-reason-error"></textarea>
+        <p id="leave-reason-error" class="field-error">{{ fieldError('reason') }}</p>
+      </div>
+
+      <div role="alert">
+        @if (errorMessage()) {
+          <p class="message error">{{ errorMessage() }}</p>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="reset-button" (click)="resetForm()" [disabled]="isSubmitting()">
+          Reset
+        </button>
+
+        <button type="submit" class="submit-button" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Submitting...' : 'Submit Request' }}
+        </button>
+      </div>
+
+    </form>
+
+  </section>
+
+</div>
+
+<ngx-spinner bdColor="rgba(0,0,0,.35)" size="medium" color="#ffffff" type="ball-spin-clockwise">
+  <p class="spinner-text">Submitting...</p>
+</ngx-spinner>
