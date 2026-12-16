@@ -37,7 +37,10 @@ const NAV_SECTIONS: readonly NavSection[] = [
     label: 'HR MANAGEMENT',
     items: [
       { label: 'HR Dashboard', route: '/hr/dashboard', roles: ['HR'] },
-      { label: 'Employees & Departments', route: '/hr/employees', roles: ['HR'] },
+      { label: 'Register Employee', route: '/hr/register', roles: ['HR'] },
+      { label: 'Employees', route: '/hr/employees', roles: ['HR'] },
+      { label: 'Departments', route: '/hr/departments', roles: ['HR'] },
+      { label: 'Job Positions', route: '/hr/positions', roles: ['HR'] },
       { label: 'Attendance & Leaves', route: '/operations/attendance-leaves', roles: ['HR'] },
       { label: 'Reports', route: '/reports', roles: ['HR'] },
     ],

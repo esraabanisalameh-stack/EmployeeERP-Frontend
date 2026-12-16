@@ -167,17 +167,56 @@ export const routes: Routes = [
           title: 'HR Dashboard',
           subtitle: 'Workforce overview',
         },
-        loadComponent: placeholder,
+        loadComponent: () =>
+          import('./features/hr/dashboard.component').then((m) => m.DashboardComponent),
       },
 
       {
         path: 'hr/employees',
         data: {
           roles: ['HR', 'Admin'],
-          title: 'Employees & Departments',
-          subtitle: 'Manage employee records and departments',
+          title: 'Employee Management',
+          subtitle: 'Search, filter and manage employee records',
         },
-        loadComponent: placeholder,
+        loadComponent: () =>
+          import('./features/hr/employees.component').then((m) => m.EmployeesComponent),
+      },
+
+      {
+        path: 'hr/register',
+        data: {
+          roles: ['HR', 'Admin'],
+          title: 'Employee Registration',
+          subtitle: 'Register a new employee',
+        },
+        loadComponent: () =>
+          import('./features/hr/register.component').then((m) => m.RegisterComponent),
+      },
+
+      {
+        path: 'hr/departments',
+        data: {
+          roles: ['HR', 'Admin'],
+          kind: 'departments',
+          title: 'Departments',
+          subtitle: 'Add, rename and remove departments',
+          label: 'Department name',
+        },
+        loadComponent: () =>
+          import('./features/hr/crud.component').then((m) => m.CrudComponent),
+      },
+
+      {
+        path: 'hr/positions',
+        data: {
+          roles: ['HR', 'Admin'],
+          kind: 'positions',
+          title: 'Job positions',
+          subtitle: 'Add, rename and remove job positions',
+          label: 'Job position title',
+        },
+        loadComponent: () =>
+          import('./features/hr/crud.component').then((m) => m.CrudComponent),
       },
 
       {
