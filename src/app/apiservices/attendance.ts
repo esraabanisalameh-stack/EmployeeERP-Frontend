@@ -6,7 +6,7 @@ import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AttendanceService {
-  private base = `${environment.apiUrl}/api/attendance`;
+  private base = `${environment.apiUrl}/attendance`;
 
   constructor(private http: HttpClient) {}
 

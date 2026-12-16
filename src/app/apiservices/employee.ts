@@ -9,9 +9,9 @@ import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class EmployeeService {
-  private empBase = `${environment.apiUrl}/api/employees`;
-  private deptBase = `${environment.apiUrl}/api/departments`;
-  private posBase = `${environment.apiUrl}/api/jobpositions`;
+  private empBase = `${environment.apiUrl}/employees`;
+  private deptBase = `${environment.apiUrl}/departments`;
+  private posBase = `${environment.apiUrl}/jobpositions`;
 
   constructor(private http: HttpClient) {}
 

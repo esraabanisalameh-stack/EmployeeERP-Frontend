@@ -11,7 +11,7 @@ import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class LeaveService {
-  private base = `${environment.apiUrl}/api/leave`;
+  private base = `${environment.apiUrl}/leave`;
 
   constructor(private http: HttpClient) {}
 
